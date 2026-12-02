@@ -24,8 +24,6 @@ FIELDS = [
     ("backup_keep_count", "Keep this many automatic backups", "Backups"),
     ("theme", "Theme", "Appearance"),
     ("notifications_enabled", "Notify on outages and recoveries", "Notifications"),
-    ("minimize_to_tray", "Closing the window keeps monitoring running in the tray",
-     "Startup & tray"),
     ("auto_start", "Start automatically when I sign in to Windows", "Startup & tray"),
 ]
 

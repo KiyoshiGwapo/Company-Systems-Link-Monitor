@@ -72,9 +72,8 @@ def main() -> int:
         apply_theme(window.context.settings.get("theme"))
     except DatabaseError:
         pass
-    # With a tray icon the app lives on after the window is closed; without
-    # one, closing the window must end the program.
-    app.setQuitOnLastWindowClosed(not window.tray_active)
+    # Closing the window ends the program (and the .exe process).
+    app.setQuitOnLastWindowClosed(True)
     app.aboutToQuit.connect(window.context.monitor.stop)   # also on sign-out/shutdown
 
     if "--minimized" in args and window.tray_active:

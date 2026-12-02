@@ -191,15 +191,10 @@ def _window(tmp_path, tray_active, minimize=True):
     return w
 
 
-def test_closing_hides_to_tray_and_monitoring_keeps_running(qapp, tmp_path):
+def test_closing_the_window_ends_the_app_and_monitoring(qapp, tmp_path):
     w = _window(tmp_path, tray_active=True)
-    try:
-        w.show()
-        w.close()
-        assert w.isHidden()
-        assert w.context.monitor.scheduler.is_alive()
-    finally:
-        w.quit_app(quit_application=False)
+    w.show()
+    w.close()
     assert not w.context.monitor.scheduler.is_alive()
 
 
@@ -207,13 +202,6 @@ def test_quit_really_stops_monitoring(qapp, tmp_path):
     w = _window(tmp_path, tray_active=True)
     w.show()
     w.quit_app(quit_application=False)
-    assert not w.context.monitor.scheduler.is_alive()
-
-
-def test_close_with_minimize_to_tray_off_exits(qapp, tmp_path):
-    w = _window(tmp_path, tray_active=True, minimize=False)
-    w.show()
-    w.close()
     assert not w.context.monitor.scheduler.is_alive()
 
 
@@ -225,13 +213,6 @@ def test_close_without_a_tray_exits_instead_of_hiding_forever(qapp, tmp_path):
 
 
 # ---------------- settings page ----------------
-
-def test_minimize_to_tray_setting_default_and_field(qapp, ctx):
-    from Pages.Settings.settings_page import SettingsPage
-    assert ctx.settings.get("minimize_to_tray") is True
-    page = SettingsPage(ctx)
-    page.refresh()
-    assert page.get_field("minimize_to_tray") is True
 
 
 def test_settings_page_toggles_autostart_in_the_registry(qapp, ctx, autostart):

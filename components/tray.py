@@ -59,7 +59,7 @@ class AppTray(QObject):
         open_a.triggered.connect(window.show_window)
         check_a = QAction("Check now", menu)
         check_a.triggered.connect(self._check_now)
-        quit_a = QAction("Quit (stops monitoring)", menu)
+        quit_a = QAction("Quit", menu)
         quit_a.triggered.connect(window.quit_app)
         for a in (open_a, check_a):
             menu.addAction(a)

@@ -68,12 +68,6 @@ class MainWindow(QMainWindow):
         self.raise_()
         self.activateWindow()
 
-    def _minimize_to_tray(self) -> bool:
-        try:
-            return bool(self.context.settings.get("minimize_to_tray"))
-        except DatabaseError:
-            return True
-
     def quit_app(self, quit_application: bool = True):
         """Really exit: stop monitoring (saving buffered history) and close."""
         self._quitting = True
@@ -82,12 +76,7 @@ class MainWindow(QMainWindow):
             QApplication.quit()
 
     def closeEvent(self, event):
-        if self._tray_active and not self._quitting and self._minimize_to_tray():
-            event.ignore()           # keep monitoring; the tray icon stays
-            self.hide()
-            if self.tray:
-                self.tray.first_hide_hint()
-            return
+        # Closing the window always ends the app (and the .exe process).
         # Stop workers safely before the window (and the app) goes away.
         self.context.monitor.stop()
         if self.tray:
