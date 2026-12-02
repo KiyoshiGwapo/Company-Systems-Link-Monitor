@@ -1,0 +1,590 @@
+# PROJECT: Company Systems Link Monitor
+
+## 1. Project Objective
+
+Build a Windows desktop application named **Company Systems Link Monitor** using Python only.
+
+The application's purpose is to monitor our company's internal systems, websites, local IP addresses, servers, services, and application modules to determine whether they are ONLINE, OFFLINE, DEGRADED, or UNREACHABLE.
+
+The application will run on ONE dedicated company Windows PC and continuously monitor all registered systems through the company's local network.
+
+The final application must be packaged as a standalone `.exe` file.
+
+**IMPORTANT:**
+- Python only.
+- No React, JavaScript, Node.js, or browser-based frontend.
+- No SQL database.
+- No MySQL.
+- No SQLite.
+- Use Excel `.xlsx` as the application's database.
+- No Docker.
+- No cloud hosting requirement.
+- No paid services or APIs.
+- The application must work without internet when monitoring internal company systems.
+
+## 2. Technology Stack
+
+Use these technologies:
+
+- Python 3.12
+- PySide6 for the desktop interface.
+- openpyxl for Excel database operations.
+- requests for HTTP/HTTPS monitoring.
+- Python socket for TCP port monitoring.
+- Windows ping command for network connectivity.
+- QThread or an appropriate Qt background-worker architecture.
+- PyQtGraph for charts, if needed.
+- PyInstaller for standalone EXE packaging.
+- pytest for automated tests.
+
+Prefer lightweight dependencies and efficient implementations.
+
+## 3. Main Application Architecture
+
+The application will run on one dedicated Windows monitoring PC.
+
+Architecture:
+
+1. Windows desktop application (.exe).
+2. Monitoring engine.
+3. HTTP/HTTPS checker.
+4. TCP port checker.
+5. Ping checker.
+6. Excel database manager.
+7. Background scheduler.
+8. Live dashboard.
+9. Monitoring history and event manager.
+10. Reporting and backup manager.
+
+All registered systems must be monitored concurrently without freezing the desktop interface.
+
+Use a centralized monitoring scheduler with a default interval of 30 seconds.
+
+Avoid overlapping monitoring cycles. If a cycle is still running, do not start another one.
+
+Monitoring must be read-only toward the monitored company systems. Never modify their databases, configurations, or application data.
+
+## 4. Monitoring Methods
+
+Implement the following checking methods.
+
+### HTTP / HTTPS
+
+- Check whether a website or internal application responds.
+- Record HTTP response status code.
+- Measure response time in milliseconds.
+- Support configurable timeout.
+- Support optional health-check endpoints.
+- Support expected HTTP status codes.
+- Handle connection errors and timeout errors.
+
+### TCP Port
+
+- Check whether a specified IP address and port accept connections.
+- Record response time.
+- Identify connection refusal and timeout.
+
+### Ping
+
+- Check whether an IP address responds to ICMP requests.
+- Record response time where available.
+- Handle blocked ICMP responses correctly.
+
+### Health Classification
+
+Use these statuses:
+
+- ONLINE: Service responds and passes its configured health check.
+- DEGRADED: Service responds but fails its configured health check or exceeds its configured response-time threshold.
+- OFFLINE: Service is reachable enough to test, but the application or service is not responding as expected.
+- UNREACHABLE: Network target cannot be reached or the connection times out.
+- CHECKING: A monitoring operation is currently running.
+- DISABLED: Monitoring manually disabled.
+- UNKNOWN: No successful check has been completed yet.
+
+Do not automatically assume that a failed Ping means the application is offline. ICMP can be blocked even when HTTP or TCP works.
+
+Distinguish application health from server reachability.
+
+Allow optional configurable failure confirmation, initially two consecutive failed checks, to reduce false alarms.
+
+## 5. Excel Database
+
+Use this file:
+
+`data/company_monitor_database.xlsx`
+
+Automatically create the workbook and worksheets on the first launch.
+
+Create these worksheets:
+
+### Systems
+
+Columns:
+
+- system_id
+- system_name
+- description
+- category_id
+- address
+- check_type
+- port
+- health_path
+- expected_status
+- timeout_seconds
+- check_interval
+- is_enabled
+- created_at
+- updated_at
+
+### Monitoring_History
+
+Columns:
+
+- history_id
+- system_id
+- checked_at
+- status
+- response_ms
+- http_code
+- error_message
+- check_type
+
+### Categories
+
+Columns:
+
+- category_id
+- category_name
+- description
+- created_at
+
+### Settings
+
+Store application configuration, monitoring intervals, timeouts, backup locations, theme and history-retention settings.
+
+### Events
+
+Columns:
+
+- event_id
+- system_id
+- event_type
+- previous_status
+- new_status
+- description
+- occurred_at
+
+### Excel Database Rules
+
+- Use openpyxl.
+- Never overwrite existing user records during application startup.
+- Use unique IDs.
+- Use a single serialized Excel writer.
+- Allow concurrent monitoring but serialize database writes.
+- Save results in batches.
+- Handle missing or temporarily inaccessible workbooks gracefully.
+- Validate data before writing.
+- Implement automatic workbook backups.
+- Default history retention: 90 days, configurable.
+- Never silently delete records.
+
+Excel is a local database, not a multi-user database server. Keep the workbook on the dedicated monitoring PC's local drive.
+
+## 6. Application Pages
+
+Create a sidebar navigation with these pages:
+
+1. Dashboard
+2. System Management
+3. Categories / Modules
+4. Live Monitoring
+5. Monitoring History
+6. Reports & Analytics
+7. Events & Notifications
+8. Database & Backups
+9. Settings
+
+Each page must be implemented in its own folder under `Pages/`.
+
+### Dashboard
+
+Display:
+
+- Total registered systems.
+- Online systems.
+- Offline systems.
+- Degraded systems.
+- Unreachable systems.
+- Overall availability percentage.
+- System status grouped by category.
+- Live monitoring table.
+- Latest outage and recovery events.
+- Last successful monitoring cycle.
+- Next scheduled monitoring cycle.
+
+Use clear green, red, yellow, blue and gray status indicators.
+
+### System Management
+
+Features:
+
+- Add System.
+- Edit System.
+- Delete System.
+- Enable / Disable monitoring.
+- Test Connection.
+- View System Details.
+- Search and filter systems.
+
+System registration fields:
+
+- System Name.
+- Description.
+- Category.
+- IP Address or URL.
+- Monitoring Method.
+- Port.
+- Health Check URL/path.
+- Expected HTTP Status Code.
+- Timeout.
+- Check Interval.
+- Enabled / Disabled.
+
+Allow manual checking of an individual system without waiting for the next scheduled monitoring cycle.
+
+### Categories / Modules
+
+Allow users to create, edit and organize monitoring categories.
+
+Example categories:
+
+- Internal Web Applications.
+- Production Systems.
+- Inventory Systems.
+- Database Servers.
+- File Servers.
+- Network Infrastructure.
+- Other Services.
+
+### Live Monitoring
+
+Show all enabled systems and their current status.
+
+Display:
+
+- System Name.
+- Address.
+- Monitoring Method.
+- Status.
+- Response Time.
+- HTTP Status Code.
+- Last Checked.
+- Latest Error.
+
+Automatically update the interface when new results arrive.
+
+### Monitoring History
+
+Display historical monitoring results.
+
+Allow filtering by:
+
+- System.
+- Category.
+- Status.
+- Date range.
+
+### Reports & Analytics
+
+Provide:
+
+- Daily uptime.
+- Weekly uptime.
+- Monthly uptime.
+- Total downtime.
+- Average response time.
+- Most frequently unavailable systems.
+- Availability charts.
+
+Allow exporting reports to Excel.
+
+Clearly document how uptime is calculated, especially when monitoring was disabled or the monitoring PC was not running.
+
+### Events & Notifications
+
+Record meaningful status changes, especially:
+
+- System went offline.
+- System recovered.
+- System became degraded.
+- Monitoring was disabled or enabled.
+
+Avoid creating duplicate outage events every 30 seconds.
+
+Notifications should be configurable. Do not introduce paid notification services.
+
+### Database & Backups
+
+Display:
+
+- Current Excel database path.
+- Database status.
+- Last successful backup.
+- Backup history.
+- Back Up Now button.
+- Backup location settings.
+
+### Settings
+
+Allow configuration of:
+
+- Global monitoring interval (default 30 seconds).
+- Default timeout.
+- Failure confirmation count.
+- Response-time warning threshold.
+- History retention.
+- Theme.
+- Backup location.
+- Notification preferences.
+
+## 7. User Interface Design
+
+Build a professional modern desktop monitoring dashboard.
+
+Design preferences:
+
+- Dark professional theme.
+- Clean sidebar navigation.
+- Modern status cards.
+- Rounded cards and consistent spacing.
+- Readable typography.
+- Professional tables.
+- Green for ONLINE.
+- Red for OFFLINE.
+- Yellow for DEGRADED.
+- Blue for CHECKING.
+- Gray for UNKNOWN and DISABLED.
+
+Avoid clutter and unnecessary animations.
+
+The dashboard should look like a professional IT infrastructure monitoring application.
+
+Make the window responsive and support different screen resolutions.
+
+## 8. Project Folder Structure
+
+Use this structure:
+
+Company-Systems-Link-Monitor/
+│
+├── main.py
+├── requirements.txt
+├── build.bat
+├── README.md
+│
+├── core/
+│   ├── app_config.py
+│   ├── monitor_engine.py
+│   ├── scheduler.py
+│   ├── status_manager.py
+│   └── event_manager.py
+│
+├── checkers/
+│   ├── http_checker.py
+│   ├── https_checker.py
+│   ├── tcp_checker.py
+│   └── ping_checker.py
+│
+├── database/
+│   ├── excel_manager.py
+│   ├── workbook_initializer.py
+│   ├── history_repository.py
+│   ├── backup_manager.py
+│   └── schemas.py
+│
+├── Pages/
+│   ├── Dashboard/
+│   ├── System_Management/
+│   ├── Categories/
+│   ├── Live_Monitoring/
+│   ├── Monitoring_History/
+│   ├── Reports/
+│   ├── Events/
+│   ├── Database_Backups/
+│   └── Settings/
+│
+├── components/
+│   ├── sidebar.py
+│   ├── status_badge.py
+│   ├── system_card.py
+│   ├── data_table.py
+│   └── charts.py
+│
+├── assets/
+│   ├── icons/
+│   └── images/
+│
+├── data/
+│
+├── backups/
+│
+├── logs/
+│
+├── tests/
+│
+└── dist/
+
+You may introduce additional files or folders when technically necessary, but maintain this modular architecture.
+
+## 9. Important Application Requirements
+
+- The desktop interface must never freeze during monitoring.
+- Monitoring must run in background workers.
+- Handle network disconnections and recover automatically.
+- Handle missing or invalid Excel files.
+- Protect the Excel database from concurrent writes.
+- Do not block the next monitoring cycle if a previous cycle is still running.
+- Implement proper logging.
+- Validate URLs, IP addresses, ports and configuration values.
+- Handle application shutdown gracefully.
+- Stop monitoring workers safely when closing the application.
+- Provide a system tray option.
+- Provide configurable auto-start behavior.
+- Never store credentials or API keys in the Excel workbook.
+- Do not assume that all company systems respond to Ping.
+
+## 10. EXE Packaging
+
+Use PyInstaller.
+
+Create:
+
+- `build.bat`
+- A standalone `CompanySystemsMonitor.exe`.
+- Required bundled assets.
+- External writable data directory.
+
+The final EXE must not require Python to be installed on the deployment PC.
+
+Do not package the writable Excel database as an internal resource. It must remain external and persistent across application updates.
+
+Provide instructions for moving the application to another Windows PC.
+
+## 11. Development and Testing Strategy
+
+Do not attempt to implement the entire application in one uncontrolled operation.
+
+Build in these phases:
+
+PHASE 1:
+- Project initialization.
+- PySide6 main window.
+- Sidebar navigation.
+- Dashboard layout.
+- Theme and reusable components.
+
+PHASE 2:
+- Excel workbook initialization.
+- Excel database manager.
+- System CRUD.
+- Category CRUD.
+- Validation.
+
+PHASE 3:
+- HTTP / HTTPS checker.
+- TCP checker.
+- Ping checker.
+- Unit tests for monitoring methods.
+
+PHASE 4:
+- Background monitoring engine.
+- 30-second scheduler.
+- Concurrent checks.
+- Live dashboard updates.
+- Failure confirmation.
+
+PHASE 5:
+- Monitoring history.
+- Event tracking.
+- Outage and recovery handling.
+
+PHASE 6:
+- Reports and analytics.
+- Excel exports.
+- Database backup and restore.
+- Settings.
+
+PHASE 7:
+- System tray.
+- Auto-start option.
+- EXE packaging.
+- Final testing on Windows.
+
+After each phase:
+1. Run relevant tests.
+2. Fix errors before continuing.
+3. Check existing functionality.
+4. Update documentation.
+5. Summarize completed work and remaining tasks.
+
+## 12. Testing Requirements
+
+Create automated tests for:
+
+- HTTP 200 response.
+- HTTP error response.
+- HTTP timeout.
+- TCP open port.
+- TCP closed port.
+- Ping success and failure.
+- Invalid URLs.
+- Invalid ports.
+- Excel workbook initialization.
+- Excel CRUD.
+- Excel data persistence.
+- Concurrent monitoring.
+- Serialized database writes.
+- Status transitions.
+- Failure confirmation.
+- Event duplication prevention.
+- Monitoring scheduler.
+- Graceful application shutdown.
+
+Use local mock servers and test fixtures. Do not rely on actual company systems for automated tests.
+
+## 13. Strict Development Rules
+
+These requirements are mandatory:
+
+1. Inspect the existing project directory before creating or modifying files.
+2. If the directory is empty, initialize the project.
+3. If files already exist, preserve useful existing work.
+4. Never unnecessarily overwrite existing files.
+5. Keep code modular and readable.
+6. Do not introduce SQL or another database engine.
+7. Do not introduce a web frontend.
+8. Do not install unnecessary packages.
+9. Never make changes to monitored company systems.
+10. Never use real company IP addresses in test fixtures unless explicitly supplied and approved.
+11. Do not claim a feature is complete unless it is implemented and tested.
+12. Do not create fake monitoring data that could be mistaken for real company monitoring results.
+
+## 14. Start Development
+
+First inspect the existing project directory.
+
+Then provide a concise initial assessment:
+
+- Existing files and structure.
+- Recommended implementation approach.
+- Dependencies required.
+- Any architectural concerns.
+
+After that, begin PHASE 1.
+
+Do not stop after giving me a proposal. I want you to actually implement the project in the workspace.
+
+Work phase by phase, test the implementation, and preserve all existing functionality.
+
+**Final objective:** A reliable, professional Windows EXE application that continuously monitors our company's internal systems and displays their real-time operational status using Python and Excel only.
